@@ -1,0 +1,128 @@
+const express = require("express");
+const cors = require("cors");
+const { MongoClient } = require("mongodb");
+require("dotenv").config();
+
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+const client = new MongoClient(process.env.MONGO_URI);
+// Register User
+
+app.post("/register", async (req, res) => {
+try {
+  console.log("Register Request:", req.body);
+const { name, email, password } = req.body;
+
+const db = client.db("MARCHUB");
+
+const existingUser = await db.collection("users").findOne({
+  email: email
+});
+
+if (existingUser) {
+  return res.status(409).json({
+    success: false,
+    message: "Email already registered"
+  });
+}
+
+await db.collection("users").insertOne({
+  name,
+  email,
+  password, // For production, hash passwords before storing
+  createdAt: new Date()
+});
+
+res.json({
+  success: true,
+  message: "Registration successful"
+});
+
+} catch (err) {
+console.error(err);
+
+res.status(500).json({
+  success: false,
+  message: "Registration failed"
+});
+
+}
+});
+app.post("/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    const db = client.db("MARCHUB");
+
+    const user = await db.collection("users").findOne({
+      email,
+      password
+    });
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password"
+      });
+    }
+
+    res.json({
+      success: true,
+      user: {
+        name: user.name,
+        email: user.email
+      }
+    });
+
+  } catch (err) {
+    console.error(err);
+
+    res.status(500).json({
+      success: false,
+      message: "Login failed"
+    });
+  }
+});
+
+app.post("/enroll", async (req, res) => {
+  try {
+
+    const db = client.db("MARCHUB");
+
+    await db.collection("enrollments").insertOne({
+      ...req.body,
+      enrolledAt: new Date()
+    });
+
+    res.json({
+      success: true,
+      message: "Enrollment saved"
+    });
+  } catch (err) {
+    console.error(err);
+
+    res.status(500).json({
+      success: false,
+      message: "Error saving enrollment"
+    });
+  }
+});
+async function connectDB() {
+  try {
+    await client.connect();
+    console.log("MongoDB Connected");
+  } catch (err) {
+    console.error("MongoDB Connection Error:", err);
+  }
+}
+
+connectDB();
+app.get("/", (req, res) => {
+    res.send("MarcHub Backend Running");
+});
+app.listen(3000, () => {
+  console.log("Server running on port 3000");
+});
