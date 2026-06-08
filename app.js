@@ -89,11 +89,29 @@ app.post("/login", async (req, res) => {
 
 app.post("/enroll", async (req, res) => {
   try {
-
     const db = client.db("MARCHUB");
 
+    const { name, email, phone, course } = req.body;
+
+    // Check if already enrolled in same course
+    const existingEnrollment = await db.collection("enrollments").findOne({
+      email: email,
+      course: course
+    });
+
+    if (existingEnrollment) {
+      return res.status(409).json({
+        success: false,
+        message: "You have already registered for this course"
+      });
+    }
+
+    // Save new enrollment
     await db.collection("enrollments").insertOne({
-      ...req.body,
+      name,
+      email,
+      phone,
+      course,
       enrolledAt: new Date()
     });
 
@@ -101,6 +119,7 @@ app.post("/enroll", async (req, res) => {
       success: true,
       message: "Enrollment saved"
     });
+
   } catch (err) {
     console.error(err);
 
