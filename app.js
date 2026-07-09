@@ -86,6 +86,77 @@ app.post("/login", async (req, res) => {
     });
   }
 });
+app.post("/check-user", async (req, res) => {
+  try {
+
+    const { email } = req.body;
+
+    const db = client.db("MARCHUB");
+
+    const user = await db.collection("users").findOne({ email });
+
+    if (!user) {
+      return res.json({
+        success: false,
+        message: "User not found"
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "User found"
+    });
+
+  } catch (err) {
+
+    console.error(err);
+
+    res.status(500).json({
+      success: false,
+      message: "Server error"
+    });
+
+  }
+});
+  app.post("/reset-password", async (req, res) => {
+  try {
+
+    const { email, password } = req.body;
+
+    const db = client.db("MARCHUB");
+
+    const result = await db.collection("users").updateOne(
+      { email },
+      {
+        $set: {
+          password: password
+        }
+      }
+    );
+
+    if (result.matchedCount === 0) {
+      return res.json({
+        success: false,
+        message: "User not found"
+      });
+    }
+
+    res.json({
+      success: true,
+      message: "Password updated successfully"
+    });
+
+  } catch (err) {
+
+    console.error(err);
+
+    res.status(500).json({
+      success: false,
+      message: "Password reset failed"
+    });
+
+  }
+});
 
 app.post("/enroll", async (req, res) => {
   try {
